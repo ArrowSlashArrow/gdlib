@@ -39,6 +39,26 @@ use crate::{
 
 #[derive(Debug, Clone, PartialEq)]
 /// Text label
+///
+/// # Examples
+///
+/// Text can span multiple lines, and comes back unchanged when read from the object:
+///
+/// ```
+/// use gdlib::cclocallevels::gdobj::{
+///     GDObject, ObjectProperties, TextObject, meta::GDObjConfig
+/// };
+///
+/// let text = TextObject { text: "line one\nline two".to_string(), kerning: 0 };
+/// let obj = GDObject::from_config(&GDObjConfig::new().with_pos(90.0, 90.0), text.clone());
+/// assert_eq!(TextObject::from_object(&obj), Some(text));
+///
+/// // text is stored in base-64, so commas and semicolons don't break the object string
+/// let text = TextObject { text: "a,b;c".to_string(), kerning: -2 };
+/// let saved = GDObject::from_config(&GDObjConfig::new(), text.clone()).serialise_to_string();
+/// let parsed = GDObject::parse_str(&saved);
+/// assert_eq!(TextObject::from_object(&parsed), Some(text));
+/// ```
 pub struct TextObject {
     /// Raw text payload that is disaplyed on this label. Can be multiple lines. This payload is encoded in base-64 when the object is serialized.
     pub text: String,

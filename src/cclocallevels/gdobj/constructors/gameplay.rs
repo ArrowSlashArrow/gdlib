@@ -68,6 +68,30 @@ repr_t!(
 );
 
 /// Configuration struct for pad objects
+///
+/// # Examples
+///
+/// ```
+/// use gdlib::cclocallevels::gdobj::{
+///     GDObject, GDPad, GDPadType,
+///     ids::objects,
+///     meta::GDObjConfig,
+///     default::default_object
+/// };
+///
+/// // a plain yellow pad
+/// let pad = GDObject::from_config(&GDObjConfig::new(), GDPad::new(GDPadType::Yellow));
+/// assert_eq!(pad.id, objects::YELLOW_JUMP_PAD);
+///
+/// // a spider pad that can be hit more than once, read back from the object:
+/// let spider = GDPad { multi_activate: true, ..GDPad::new(GDPadType::Spider) };
+/// let obj = GDObject::from_config(&GDObjConfig::new(), spider);
+/// assert_eq!(GDPad::from_object(&obj), Some(spider));
+///
+/// // objects that are not pads (e.g. orbs) are rejected
+/// let orb = default_object(objects::YELLOW_JUMP_ORB);
+/// assert_eq!(GDPad::from_object(&orb), None);
+/// ```
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub struct GDPad {
     /// What type of pad this object is.
@@ -80,6 +104,13 @@ pub struct GDPad {
 
 impl GDPad {
     /// Creates an instance of this object with both other multi-activate parameters set to their default value.
+    ///
+    /// ```
+    /// use gdlib::cclocallevels::gdobj::{GDPad, GDPadType};
+    ///
+    /// let pad = GDPad::new(GDPadType::Pink);
+    /// assert!(!pad.multi_activate && !pad.no_plat_multi_activate);
+    /// ```
     pub fn new(ptype: GDPadType) -> Self {
         Self {
             ptype,
@@ -155,6 +186,13 @@ repr_t!(
 
 impl GDOrbType {
     /// Returns true if this type of orb is a dash orb.
+    ///
+    /// ```
+    /// use gdlib::cclocallevels::gdobj::GDOrbType;
+    ///
+    /// assert!(GDOrbType::GreenDash.is_dash_orb());
+    /// assert!(!GDOrbType::Yellow.is_dash_orb());
+    /// ```
     pub fn is_dash_orb(&self) -> bool {
         matches!(self, GreenDash | PinkDash)
     }
@@ -390,6 +428,14 @@ impl SpeedPortal {
     ///
     /// In classic mode, this is how fast the player will travel in the forward direction when this portal is hit.
     /// In platformer mode, this is the upper limit of the player's speed either forwards or backwards.
+    ///
+    /// # Example
+    /// ```
+    /// use gdlib::cclocallevels::{consts::SPEED_1X, gdobj::SpeedPortal};
+    ///
+    /// assert_eq!(SpeedPortal::Blue.get_speed(), SPEED_1X);
+    /// assert!(SpeedPortal::Yellow.get_speed() < SpeedPortal::Red.get_speed());
+    /// ```
     pub fn get_speed(&self) -> f32 {
         match self {
             Self::Yellow => SPEED_05X,
@@ -532,6 +578,37 @@ impl ObjectProperties for GameplayPortalConfig {
 // 1,2063,2,285,3,75,107,1,11,1,36,1,51,456,71,1122,448,789,604,123,138,1;  + target pos
 
 /// Saves level state in platformer mode. Note that this object is touch-triggerable by default in the editor.
+///
+/// # Examples
+/// ```
+/// use gdlib::cclocallevels::gdobj::{
+///     Checkpoint, GDObject, ObjectProperties
+///     ids::objects, meta::GDObjConfig,
+/// };
+///
+/// // spawns group 10 when it's saved and respawns the player at group 20
+/// let checkpoint = Checkpoint {
+///     spawn_id: 10,
+///     target_pos: 20,
+///     ..Default::default()
+/// };
+/// let obj = GDObject::from_config(&GDObjConfig::new(), checkpoint);
+/// assert_eq!(obj.id, objects::CHECKPOINT);
+///
+/// // reading a checkpoint saved by GD. properties GD left out come back as their defaults:
+/// let obj = GDObject::parse_str("1,2063,2,285,3,75,107,1,11,1,36,1,604,123,138,1;");
+/// let checkpoint = Checkpoint::from_object(&obj).unwrap();
+/// assert_eq!(checkpoint, Checkpoint { pre_spawn_id: 123, player_pos: true, ..Default::default() });
+///
+/// // `player_pos` overrides `target_pos` in-game, but both are still stored, so neither is lost:
+/// let checkpoint = Checkpoint {
+///     target_pos: 20,
+///     player_pos: true,
+///     ..Default::default()
+/// };
+/// let obj = GDObject::from_config(&GDObjConfig::new(), checkpoint);
+/// assert_eq!(Checkpoint::from_object(&obj), Some(checkpoint));
+/// ```
 #[derive(Debug, Default, PartialEq, Clone, Copy)]
 pub struct Checkpoint {
     /// Group spawned before this checkpoint is saved.
@@ -736,6 +813,59 @@ repr_t!(
 );
 
 /// Object that does something when it is collected.
+///
+/// # Examples
+///
+/// A coin that toggles group 5 on when it's collected:
+///
+/// ```
+/// use gdlib::cclocallevels::gdobj::{CollectibleObject, GDCollectible, GDObject, ids::objects, meta::GDObjConfig};
+///
+/// let coin = CollectibleObject {
+///     object: GDCollectible::SmallCoin,
+///     particle: 0,
+///     points: 0,
+///     spawn_group: true,
+///     group_id: 5,
+///     enable_group: true,
+///     pickup_item: false,
+///     item_id: 0,
+///     subtract_count: false,
+///     no_animation: false,
+/// };
+/// let obj = GDObject::from_config(&GDObjConfig::new().with_pos(105.0, 45.0), coin);
+/// assert_eq!(obj.id, objects::SMALL_COIN_COLLECTABLE);
+/// ```
+///
+/// A key that is a pickup item: collecting it takes 1 away from item 3:
+///
+/// ```
+/// use gdlib::cclocallevels::gdobj::{CollectibleObject, GDCollectible, GDObject, ObjectProperties, meta::GDObjConfig};
+///
+/// let key = CollectibleObject {
+///     object: GDCollectible::Key,
+///     particle: 0,
+///     points: 1,
+///     spawn_group: false,
+///     group_id: 0,
+///     enable_group: false,
+///     pickup_item: true,
+///     item_id: 3,
+///     subtract_count: true,
+///     no_animation: false,
+/// };
+/// let obj = GDObject::from_config(&GDObjConfig::new(), key);
+/// assert_eq!(CollectibleObject::from_object(&obj), Some(key));
+/// ```
+///
+/// [`GDCollectible`] accepts any ID, but objects that aren't collectibles are rejected:
+///
+/// ```
+/// use gdlib::cclocallevels::gdobj::{CollectibleObject, GDObject, ObjectProperties};
+///
+/// let block = GDObject::parse_str("1,1,2,15,3,15;");
+/// assert_eq!(CollectibleObject::from_object(&block), None);
+/// ```
 #[derive(Debug, Copy, Clone, PartialEq)]
 #[allow(missing_docs)]
 pub struct CollectibleObject {
