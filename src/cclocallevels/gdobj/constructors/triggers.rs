@@ -54,6 +54,7 @@
 use crate::{
     cclocallevels::gdobj::{
         Event, GDObjConfig, GDObject, GDValue, ObjectProperties,
+        gameplay::{flag, float, int},
         ids::{objects::*, properties::*},
         object_descriptor,
         structs::*,
@@ -2371,6 +2372,65 @@ object_descriptor!(
     }
 );
 
+/// Options for camera motion (used in gameplay portals)
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct CameraModeTrigger {
+    /// Disables the default behaviour of the camera snapping onto the nearest grid space when a portal is activated.
+    ///
+    /// If this setting is left disabled, the camera will center on the nearest block on the y-axis when the portal is hit.
+    pub disable_gridsnap: bool,
+    /// Removes borders for some gamemodes like ball and spider
+    pub free_mode: bool,
+    /// Tuple of two items - (easing, padding)
+    /// * Easing: smoothness of camera motion
+    /// * Padding: how close the player has to be to the edge of the screen for the camera to move
+    pub edit_camera_settings: Option<(i32, f32)>,
+}
+
+impl ObjectProperties for CameraModeTrigger {
+    fn object_id(&self) -> i32 {
+        MODE_CAMERA_TRIGGER
+    }
+    fn from_object(obj: &GDObject) -> Option<Self> {
+        if ![
+            DISABLE_GRIDSNAP,
+            PORTAL_FREE_MODE,
+            PORTAL_EDIT_CAMERA_SETTINGS,
+        ]
+        .iter()
+        .any(|p| obj.has_property(*p))
+        {
+            return None;
+        }
+
+        Some(Self {
+            disable_gridsnap: flag(obj, DISABLE_GRIDSNAP),
+            free_mode: flag(obj, PORTAL_FREE_MODE),
+            edit_camera_settings: flag(obj, PORTAL_EDIT_CAMERA_SETTINGS).then(|| {
+                (
+                    int(obj, PORTAL_CAMERA_EASING),
+                    float(obj, PORTAL_CAMERA_PADDING, 0.0),
+                )
+            }),
+        })
+    }
+
+    fn serialise(&self) -> Vec<(u16, GDValue)> {
+        let mut properties = vec![
+            (DISABLE_GRIDSNAP, GDValue::Bool(self.disable_gridsnap)),
+            (PORTAL_FREE_MODE, GDValue::Bool(self.free_mode)),
+        ];
+        if let Some((easing, padding)) = self.edit_camera_settings {
+            properties.extend_from_slice(&[
+                (PORTAL_EDIT_CAMERA_SETTINGS, GDValue::Bool(true)),
+                (PORTAL_CAMERA_EASING, GDValue::Int(easing)),
+                (PORTAL_CAMERA_PADDING, GDValue::Float(padding)),
+            ]);
+        }
+        properties
+    }
+}
+
 pub(crate) use get_property;
 
 /* TODO: trigger constructors
@@ -2405,7 +2465,6 @@ pub(crate) use get_property;
  * gameplay offset camera
  * rotate camera
  * edge camera
- * camera mode
  *
  * Sound triggers
  * song trigger

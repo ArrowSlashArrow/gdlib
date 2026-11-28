@@ -10,7 +10,6 @@
 - objects
     - constructors for all of the following:
         - triggers
-        - collectibles
         - particle object
     - cover all gd obj properties
     - implement sha-256 hashing (feature: "hashing")

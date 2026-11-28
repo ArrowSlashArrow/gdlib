@@ -16,9 +16,8 @@ use crate::{
             version::GDVersion,
         },
         gdobj::{
-            GDObject,
+            CameraModeTrigger, GDObject, ObjectProperties,
             constructors::TextObject,
-            gameplay::PortalCameraOptions,
             ids::{objects as o, properties as p},
             meta::{GDObjAttributes, GDObjConfig},
             serialise_objects,
@@ -547,25 +546,25 @@ fn teleport_config_redirect_force() {
 
 #[test]
 fn portal_camera_options() {
-    let opts = PortalCameraOptions {
+    let opts = CameraModeTrigger {
         disable_gridsnap: true,
         free_mode: false,
         edit_camera_settings: None,
     };
     assert_eq!(
-        opts.to_properties(),
+        opts.serialise(),
         vec![
             (p::DISABLE_GRIDSNAP, GDValue::Bool(true)),
             (p::PORTAL_FREE_MODE, GDValue::Bool(false)),
         ]
     );
 
-    let opts = PortalCameraOptions {
+    let opts = CameraModeTrigger {
         disable_gridsnap: false,
         free_mode: true,
         edit_camera_settings: Some((26, 0.5)),
     };
-    let props = opts.to_properties();
+    let props = opts.serialise();
     assert!(props.contains(&(p::PORTAL_EDIT_CAMERA_SETTINGS, GDValue::Bool(true))));
     assert!(props.contains(&(p::PORTAL_CAMERA_EASING, GDValue::Int(26))));
     assert!(props.contains(&(p::PORTAL_CAMERA_PADDING, GDValue::Float(0.5))));

@@ -1327,7 +1327,7 @@ object_properties_suite!(gameplay_portal_config: GameplayPortalConfig {
             portal: GameplayPortal::ShipGamemode,
             multi_activate: true,
             no_plat_multi_activate: false,
-            extra_config: PortalOptions::Camera(PortalCameraOptions {
+            extra_config: PortalOptions::Camera(CameraModeTrigger {
                 disable_gridsnap: true,
                 free_mode: true,
                 edit_camera_settings: Some((26, 0.5)),
@@ -1337,7 +1337,7 @@ object_properties_suite!(gameplay_portal_config: GameplayPortalConfig {
             portal: GameplayPortal::EnterDual,
             multi_activate: false,
             no_plat_multi_activate: true,
-            extra_config: PortalOptions::Camera(PortalCameraOptions {
+            extra_config: PortalOptions::Camera(CameraModeTrigger {
                 disable_gridsnap: false,
                 free_mode: true,
                 edit_camera_settings: None,
@@ -1794,14 +1794,26 @@ fn pad_ignores_wrongly_typed_properties() {
 fn checkpoint_from_object() {
     // strings saved by GD, from the comment above `Checkpoint` in constructors/gameplay.rs
     let parse = |s: &str| Checkpoint::from_object(&GDObject::parse_str(s)).unwrap();
-    assert_eq!(parse("1,2063,2,285,3,75,107,1,11,1,36,1;"), Checkpoint::default());
+    assert_eq!(
+        parse("1,2063,2,285,3,75,107,1,11,1,36,1;"),
+        Checkpoint::default()
+    );
     assert_eq!(
         parse("1,2063,2,285,3,75,107,1,11,1,36,1,138,1;"),
-        Checkpoint { player_pos: true, ..Default::default() }
+        Checkpoint {
+            player_pos: true,
+            ..Default::default()
+        }
     );
     assert_eq!(
         parse("1,2063,2,285,3,75,107,1,11,1,36,1,51,456,71,1122,448,789,604,123,138,1;"),
-        Checkpoint { pre_spawn_id: 123, spawn_id: 456, respawn_id: 789, target_pos: 1122, player_pos: true }
+        Checkpoint {
+            pre_spawn_id: 123,
+            spawn_id: 456,
+            respawn_id: 789,
+            target_pos: 1122,
+            player_pos: true
+        }
     );
 }
 
@@ -1815,7 +1827,8 @@ fn every_collectible_has_its_object_id() {
                 assert_eq!(CollectibleObject::from_object(&obj), None, "object {id}")
             }
             c => {
-                let parsed = CollectibleObject::from_object(&obj).unwrap_or_else(|| panic!("object {id}"));
+                let parsed =
+                    CollectibleObject::from_object(&obj).unwrap_or_else(|| panic!("object {id}"));
                 assert_eq!(parsed.object, c);
                 assert_eq!(parsed.object_id(), id);
             }
@@ -1830,8 +1843,16 @@ fn collectible_object_from_object() {
     assert_eq!(
         CollectibleObject::from_object(&obj),
         Some(CollectibleObject {
-            object: GDCollectible::Key, particle: 0, points: 1, spawn_group: false, group_id: 0,
-            enable_group: false, pickup_item: false, item_id: 0, subtract_count: false, no_animation: false,
+            object: GDCollectible::Key,
+            particle: 0,
+            points: 1,
+            spawn_group: false,
+            group_id: 0,
+            enable_group: false,
+            pickup_item: false,
+            item_id: 0,
+            subtract_count: false,
+            no_animation: false,
         })
     );
 }
